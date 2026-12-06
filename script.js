@@ -1,522 +1,309 @@
-// ===== Scroll Reveal =====
-const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-        }
+// SoulSync — ssync.net interactions.
+// Orbit + pipeline animations are drawn fresh here: nodes sit on a ring
+// around the logo with live spokes, and pipeline flows run along curves
+// into (and out of) the center mark. Everything pauses off-screen and
+// respects prefers-reduced-motion.
+
+(function () {
+    'use strict';
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ---------- Nav ---------- */
+    var nav = document.querySelector('.navbar');
+    if (nav) {
+        var onScroll = function () { nav.classList.toggle('scrolled', window.scrollY > 24); };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+    }
+
+    /* ---------- Reveal on scroll ---------- */
+    var revealEls = document.querySelectorAll('.reveal');
+    if (reduced || !('IntersectionObserver' in window)) {
+        revealEls.forEach(function (el) { el.classList.add('visible'); });
+    } else {
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+        revealEls.forEach(function (el) { io.observe(el); });
+    }
+
+    /* ---------- Copy buttons ---------- */
+    document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var text = btn.getAttribute('data-copy');
+            var done = function () {
+                btn.classList.add('copied');
+                setTimeout(function () { btn.classList.remove('copied'); }, 1600);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done, done);
+            } else { done(); }
+        });
     });
-}, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
 
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
-});
+    /* ---------- GitHub star count ---------- */
+    var starEl = document.getElementById('star-count');
+    if (starEl) {
+        fetch('https://api.github.com/repos/Nezreka/SoulSync')
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (typeof d.stargazers_count === 'number') {
+                    starEl.textContent = d.stargazers_count.toLocaleString('en-US');
+                    var chip = document.getElementById('stars-chip');
+                    if (chip) chip.hidden = false;
+                }
+            })
+            .catch(function () { /* the chip just stays hidden */ });
+    }
 
+    /* ---------- Visibility helper: run raf loops only on screen ---------- */
+    function watchVisibility(el, fn) {
+        var visible = false;
+        if (!('IntersectionObserver' in window)) { fn(true); return function () { return true; }; }
+        var obs = new IntersectionObserver(function (entries) {
+            visible = entries[0].isIntersecting;
+            fn(visible);
+        }, { threshold: 0.05 });
+        obs.observe(el);
+        return function () { return visible; };
+    }
 
-// ===== GitHub Star Count =====
-fetch('https://api.github.com/repos/Nezreka/SoulSync')
-    .then(r => r.json())
-    .then(data => {
-        if (data.stargazers_count !== undefined) {
-            const el = document.getElementById('star-count');
-            if (el) {
-                el.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> ${data.stargazers_count}`;
+    /* ---------- Hero particles ---------- */
+    var heroCanvas = document.getElementById('hero-particles');
+    if (heroCanvas && !reduced) {
+        var hctx = heroCanvas.getContext('2d');
+        var hw = 0, hh = 0, dots = [], heroRunning = false, heroRaf = null;
+        var TINTS = ['58,123,213', '123,92,201', '198,93,123', '31,168,184'];
+
+        function heroResize() {
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            hw = heroCanvas.parentElement.offsetWidth;
+            hh = heroCanvas.parentElement.offsetHeight;
+            heroCanvas.width = hw * dpr;
+            heroCanvas.height = hh * dpr;
+            heroCanvas.style.width = hw + 'px';
+            heroCanvas.style.height = hh + 'px';
+            hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            dots = [];
+            var count = Math.min(90, Math.floor(hw / 14));
+            for (var i = 0; i < count; i++) {
+                dots.push({
+                    x: Math.random() * hw, y: Math.random() * hh,
+                    vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25,
+                    r: Math.random() * 1.4 + 0.4, a: Math.random() * 0.35 + 0.08,
+                    c: TINTS[i % TINTS.length]
+                });
             }
         }
-    })
-    .catch(() => {});
 
-
-// ===== Hero Particle Field =====
-function initHeroParticles() {
-    const canvas = document.getElementById('hero-particles');
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    let w, h, particles = [];
-    const COUNT = 80;
-
-    function resize() {
-        const dpr = window.devicePixelRatio || 1;
-        w = canvas.parentElement.offsetWidth;
-        h = canvas.parentElement.offsetHeight;
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
-        canvas.style.width = w + 'px';
-        canvas.style.height = h + 'px';
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function spawn() {
-        particles = [];
-        for (let i = 0; i < COUNT; i++) {
-            particles.push({
-                x: Math.random() * w,
-                y: Math.random() * h,
-                vx: (Math.random() - 0.5) * 0.3,
-                vy: (Math.random() - 0.5) * 0.3,
-                r: Math.random() * 1.5 + 0.3,
-                a: Math.random() * 0.3 + 0.05
-            });
-        }
-    }
-
-    function draw() {
-        ctx.clearRect(0, 0, w, h);
-        particles.forEach(p => {
-            p.x += p.vx;
-            p.y += p.vy;
-            if (p.x < 0) p.x = w;
-            if (p.x > w) p.x = 0;
-            if (p.y < 0) p.y = h;
-            if (p.y > h) p.y = 0;
-
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(255,255,255,${p.a})`;
-            ctx.fill();
-        });
-
-        // Draw faint connections for nearby particles (skip on small screens)
-        if (w > 600) {
-            const maxCheck = Math.min(particles.length, 40);
-            for (let i = 0; i < maxCheck; i++) {
-                for (let j = i + 1; j < maxCheck; j++) {
-                    const dx = particles[i].x - particles[j].x;
-                    const dy = particles[i].y - particles[j].y;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-                    if (dist < 120) {
-                        ctx.beginPath();
-                        ctx.moveTo(particles[i].x, particles[i].y);
-                        ctx.lineTo(particles[j].x, particles[j].y);
-                        ctx.strokeStyle = `rgba(255,255,255,${0.04 * (1 - dist / 120)})`;
-                        ctx.lineWidth = 0.5;
-                        ctx.stroke();
+        function heroDraw() {
+            if (!heroRunning) { heroRaf = null; return; }
+            hctx.clearRect(0, 0, hw, hh);
+            var i, j, p, q, dx, dy, dist;
+            for (i = 0; i < dots.length; i++) {
+                p = dots[i];
+                p.x += p.vx; p.y += p.vy;
+                if (p.x < 0) p.x = hw; if (p.x > hw) p.x = 0;
+                if (p.y < 0) p.y = hh; if (p.y > hh) p.y = 0;
+                hctx.beginPath();
+                hctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                hctx.fillStyle = 'rgba(' + p.c + ',' + p.a + ')';
+                hctx.fill();
+            }
+            if (hw > 640) {
+                var max = Math.min(dots.length, 42);
+                for (i = 0; i < max; i++) {
+                    for (j = i + 1; j < max; j++) {
+                        dx = dots[i].x - dots[j].x; dy = dots[i].y - dots[j].y;
+                        dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < 120) {
+                            hctx.beginPath();
+                            hctx.moveTo(dots[i].x, dots[i].y);
+                            hctx.lineTo(dots[j].x, dots[j].y);
+                            hctx.strokeStyle = 'rgba(160,170,220,' + (0.05 * (1 - dist / 120)) + ')';
+                            hctx.lineWidth = 0.5;
+                            hctx.stroke();
+                        }
                     }
                 }
             }
+            heroRaf = requestAnimationFrame(heroDraw);
         }
 
-        requestAnimationFrame(draw);
-    }
-
-    resize();
-    spawn();
-    draw();
-    window.addEventListener('resize', () => { resize(); spawn(); });
-}
-
-document.addEventListener('DOMContentLoaded', initHeroParticles);
-
-
-// ===== Modal handling =====
-const modalLinks = document.querySelectorAll('[data-modal]');
-const modalOverlays = document.querySelectorAll('.modal-overlay');
-const modalCloseButtons = document.querySelectorAll('.modal-close');
-
-modalLinks.forEach(link => {
-    link.addEventListener('click', (e) => {
-        e.preventDefault();
-        const modal = document.getElementById(`modal-${link.dataset.modal}`);
-        if (modal) { modal.classList.add('active'); document.body.style.overflow = 'hidden'; }
-    });
-});
-modalCloseButtons.forEach(btn => {
-    btn.addEventListener('click', () => { btn.closest('.modal-overlay').classList.remove('active'); document.body.style.overflow = ''; });
-});
-modalOverlays.forEach(overlay => {
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) { overlay.classList.remove('active'); document.body.style.overflow = ''; } });
-});
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { modalOverlays.forEach(o => o.classList.remove('active')); document.body.style.overflow = ''; }
-});
-
-
-// ===== Utility =====
-function hexToRgb(hex) {
-    hex = hex.replace('#', '');
-    return { r: parseInt(hex.substr(0,2),16), g: parseInt(hex.substr(2,2),16), b: parseInt(hex.substr(4,2),16) };
-}
-
-function setupCanvas(canvas) {
-    const parent = canvas.parentElement;
-    const rect = parent.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    canvas.style.width = rect.width + 'px';
-    canvas.style.height = rect.height + 'px';
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { ctx, w: rect.width, h: rect.height };
-}
-
-
-// ===== Line Hover — Magnetic Repulsion =====
-// Each line has a single midpoint that bows away from the cursor.
-// Simple lerp back to rest — no physics, no jitter.
-
-const LINE_HOVER_RADIUS = 80;  // how close mouse needs to be
-const LINE_MAX_BEND = 14;      // max pixels the line bows
-const LINE_EASE_SPEED = 0.08;  // how fast it returns to straight (0-1)
-
-function createLineState() {
-    return { bend: 0, targetBend: 0, glow: 0 };
-}
-
-function updateLineState(state, mx, my, x1, y1, x2, y2) {
-    const midX = (x1 + x2) / 2;
-    const midY = (y1 + y2) / 2;
-    const dx = x2 - x1, dy = y2 - y1;
-    const len = Math.sqrt(dx * dx + dy * dy);
-    if (len < 1) { state.targetBend = 0; return; }
-
-    // Perpendicular normal
-    const nx = -dy / len, ny = dx / len;
-
-    // Distance from mouse to line midpoint
-    const distX = mx - midX, distY = my - midY;
-    const dist = Math.sqrt(distX * distX + distY * distY);
-
-    if (dist < LINE_HOVER_RADIUS && mx > -999) {
-        // Which side of the line is the mouse on?
-        const side = distX * nx + distY * ny;
-        // Push away from mouse — closer = stronger
-        const strength = (1 - dist / LINE_HOVER_RADIUS);
-        state.targetBend = (side > 0 ? -1 : 1) * strength * LINE_MAX_BEND;
-        state.glow = Math.min(0.3, state.glow + 0.02);
-    } else {
-        state.targetBend = 0;
-    }
-
-    // Smooth lerp toward target
-    state.bend += (state.targetBend - state.bend) * LINE_EASE_SPEED;
-    state.glow *= 0.95;
-
-    // Snap to zero when close enough
-    if (Math.abs(state.bend) < 0.1 && state.targetBend === 0) state.bend = 0;
-}
-
-function drawHoverLine(ctx, x1, y1, x2, y2, state, color, baseAlpha) {
-    const dx = x2 - x1, dy = y2 - y1;
-    const len = Math.sqrt(dx * dx + dy * dy);
-    if (len < 1) return;
-
-    const nx = -dy / len, ny = dx / len;
-    const midX = (x1 + x2) / 2 + nx * state.bend;
-    const midY = (y1 + y2) / 2 + ny * state.bend;
-    const rgb = hexToRgb(color);
-
-    const alpha = baseAlpha + state.glow * 0.12;
-
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.quadraticCurveTo(midX, midY, x2, y2);
-    ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha})`;
-    ctx.lineWidth = 1 + state.glow;
-    ctx.stroke();
-
-    // Subtle color glow when bent
-    if (Math.abs(state.bend) > 0.5) {
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.quadraticCurveTo(midX, midY, x2, y2);
-        ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${Math.abs(state.bend) / LINE_MAX_BEND * 0.06})`;
-        ctx.lineWidth = 3;
-        ctx.stroke();
-    }
-}
-
-// Track mouse position relative to an element
-function trackMouse(element) {
-    const state = { x: -9999, y: -9999 };
-    element.addEventListener('mousemove', (e) => {
-        const rect = element.getBoundingClientRect();
-        state.x = e.clientX - rect.left;
-        state.y = e.clientY - rect.top;
-    });
-    element.addEventListener('mouseleave', () => {
-        state.x = -9999;
-        state.y = -9999;
-    });
-    return state;
-}
-
-
-// ==========================================================
-//  SECTION 1: ORBITAL — Metadata Enrichment
-//  Revolving circle with data particles flowing inward
-// ==========================================================
-function initOrbital() {
-    const orbital = document.getElementById('orbit-metadata');
-    const canvas = document.getElementById('canvas-metadata');
-    if (!orbital || !canvas) return;
-
-    const ring = orbital.querySelector('.orbit-ring');
-    const nodes = ring.querySelectorAll('.service-node');
-    let particles = [];
-    let running = false;
-    let C;
-
-    const lineStates = [];
-    nodes.forEach(() => lineStates.push(createLineState()));
-    const mouse = trackMouse(canvas.parentElement);
-
-    function layout() {
-        C = setupCanvas(canvas);
-        const radius = C.w * 0.4;
-        nodes.forEach(node => {
-            const a = parseFloat(node.dataset.angle) * (Math.PI / 180);
-            node.style.marginLeft = `${Math.cos(a) * radius}px`;
-            node.style.marginTop = `${Math.sin(a) * radius}px`;
-        });
-        const speed = orbital.dataset.speed || 90;
-        ring.style.animationDuration = `${speed}s`;
-        nodes.forEach(n => n.style.animationDuration = `${speed}s`);
-    }
-
-    function spawnParticle() {
-        const arr = Array.from(nodes);
-        const node = arr[Math.floor(Math.random() * arr.length)];
-        const wrap = canvas.parentElement;
-        const wr = wrap.getBoundingClientRect();
-        const nr = node.querySelector('.node-icon').getBoundingClientRect();
-        const color = node.dataset.color;
-        particles.push({
-            x: nr.left + nr.width/2 - wr.left,
-            y: nr.top + nr.height/2 - wr.top,
-            sx: nr.left + nr.width/2 - wr.left,
-            sy: nr.top + nr.height/2 - wr.top,
-            tx: C.w/2, ty: C.h/2,
-            color, progress: 0,
-            speed: 0.006 + Math.random() * 0.01,
-            size: 1.5 + Math.random() * 2,
-            trail: []
+        heroResize();
+        window.addEventListener('resize', heroResize);
+        watchVisibility(heroCanvas, function (v) {
+            heroRunning = v;
+            if (v && !heroRaf) heroRaf = requestAnimationFrame(heroDraw);
         });
     }
 
-    function animate() {
-        if (!running) return;
-        C.ctx.clearRect(0, 0, C.w, C.h);
+    /* ---------- Orbit (metadata sources) ---------- */
+    document.querySelectorAll('.orbital-wrap').forEach(function (wrap) {
+        var canvas = wrap.querySelector('.orbital-canvas');
+        var orbit = wrap.querySelector('.orbital');
+        if (!canvas || !orbit) return;
+        var nodes = Array.prototype.slice.call(orbit.querySelectorAll('.service-node'));
+        var ctx = canvas.getContext('2d');
+        var W = 0, rotation = 0, running = false, raf = null, last = 0;
 
-        // Connection lines with pluck physics
-        const wr = canvas.parentElement.getBoundingClientRect();
-        nodes.forEach((node, idx) => {
-            const nr = node.querySelector('.node-icon').getBoundingClientRect();
-            const nx = nr.left + nr.width/2 - wr.left;
-            const ny = nr.top + nr.height/2 - wr.top;
+        function size() {
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = wrap.clientWidth;
+            canvas.width = W * dpr;
+            canvas.height = W * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
 
-            updateLineState(lineStates[idx], mouse.x, mouse.y, nx, ny, C.w/2, C.h/2);
-            drawHoverLine(C.ctx, nx, ny, C.w/2, C.h/2, lineStates[idx], node.dataset.color, 0.08);
-        });
-
-        // Particles
-        for (let i = particles.length - 1; i >= 0; i--) {
-            const p = particles[i];
-            p.progress += p.speed;
-            const e = p.progress * p.progress;
-            p.x = p.sx + (p.tx - p.sx) * e;
-            p.y = p.sy + (p.ty - p.sy) * e;
-            p.trail.push({ x: p.x, y: p.y });
-            if (p.trail.length > 10) p.trail.shift();
-            if (p.progress >= 1) { particles.splice(i, 1); continue; }
-
-            const rgb = hexToRgb(p.color);
-            p.trail.forEach((t, idx) => {
-                const a = (idx / p.trail.length) * 0.35;
-                C.ctx.beginPath();
-                C.ctx.arc(t.x, t.y, p.size * 0.5, 0, Math.PI * 2);
-                C.ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${a})`;
-                C.ctx.fill();
+        function place(rot) {
+            var cx = W / 2, cy = W / 2, r = W / 2 - 25;
+            var pts = [];
+            nodes.forEach(function (node) {
+                var a = (parseFloat(node.getAttribute('data-angle') || '0') * Math.PI / 180) + rot;
+                var x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+                node.style.transform = 'translate(-50%,-50%) translate(' + (x - cx) + 'px,' + (y - cy) + 'px)';
+                pts.push({ x: x, y: y, color: node.getAttribute('data-color') || '#7b5cc9' });
             });
-            C.ctx.beginPath();
-            C.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-            C.ctx.fillStyle = p.color;
-            C.ctx.shadowColor = p.color;
-            C.ctx.shadowBlur = 10;
-            C.ctx.fill();
-            C.ctx.shadowBlur = 0;
+            return { cx: cx, cy: cy, pts: pts };
         }
 
-        // Center glow
-        if (particles.length > 0) {
-            const g = C.ctx.createRadialGradient(C.w/2, C.h/2, 0, C.w/2, C.h/2, 45);
-            g.addColorStop(0, 'rgba(255,255,255,0.05)');
-            g.addColorStop(1, 'rgba(255,255,255,0)');
-            C.ctx.beginPath();
-            C.ctx.arc(C.w/2, C.h/2, 45, 0, Math.PI * 2);
-            C.ctx.fillStyle = g;
-            C.ctx.fill();
-        }
-
-        requestAnimationFrame(animate);
-    }
-
-    layout();
-    window.addEventListener('resize', layout);
-
-    let spawnInterval;
-    const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting && !running) {
-                running = true;
-                spawnInterval = setInterval(spawnParticle, 150);
-                animate();
-            } else if (!entry.isIntersecting && running) {
-                running = false;
-                clearInterval(spawnInterval);
-            }
-        });
-    }, { threshold: 0.15 });
-    observer.observe(canvas.parentElement);
-
-    particleResetCallbacks.push(() => { particles.length = 0; });
-}
-
-
-// ==========================================================
-//  SECTION 2: PIPELINE — Downloads left, SoulSync center, Servers right
-//  Particles flow left→center (downloads) and center→right (servers)
-// ==========================================================
-function initPipeline(canvasId) {
-    const canvas = document.getElementById(canvasId || 'canvas-pipeline');
-    if (!canvas) return;
-
-    const wrap = canvas.parentElement;
-    const allNodes = wrap.querySelectorAll('.pipeline-node');
-    const centerEl = wrap.querySelector('.pipeline-center');
-    let particles = [];
-    let running = false;
-    let C;
-
-    const pipeLines = [];
-    allNodes.forEach(() => pipeLines.push(createLineState()));
-    const pipeMouse = trackMouse(wrap);
-
-    function layout() { C = setupCanvas(canvas); }
-
-    function getCenter() {
-        const wr = wrap.getBoundingClientRect();
-        const cr = centerEl.getBoundingClientRect();
-        return { x: cr.left + cr.width/2 - wr.left, y: cr.top + cr.height/2 - wr.top };
-    }
-
-    function getNodePos(node) {
-        const wr = wrap.getBoundingClientRect();
-        const nr = node.querySelector('.pipeline-node-icon').getBoundingClientRect();
-        return { x: nr.left + nr.width/2 - wr.left, y: nr.top + nr.height/2 - wr.top };
-    }
-
-    function spawnParticle() {
-        const center = getCenter();
-        const arr = Array.from(allNodes);
-        const node = arr[Math.floor(Math.random() * arr.length)];
-        const pos = getNodePos(node);
-        const color = node.dataset.color;
-        const side = node.dataset.side;
-
-        // Downloads flow toward center, servers flow away from center
-        const sx = side === 'left' ? pos.x : center.x;
-        const sy = side === 'left' ? pos.y : center.y;
-        const tx = side === 'left' ? center.x : pos.x;
-        const ty = side === 'left' ? center.y : pos.y;
-
-        particles.push({
-            x: sx, y: sy, sx, sy, tx, ty,
-            color, progress: 0,
-            speed: 0.007 + Math.random() * 0.008,
-            size: 1.5 + Math.random() * 2,
-            trail: []
-        });
-    }
-
-    function animate() {
-        if (!running) return;
-        C.ctx.clearRect(0, 0, C.w, C.h);
-
-        const center = getCenter();
-
-        // Draw connection lines with hover effect
-        allNodes.forEach((node, idx) => {
-            const pos = getNodePos(node);
-            updateLineState(pipeLines[idx], pipeMouse.x, pipeMouse.y, pos.x, pos.y, center.x, center.y);
-            drawHoverLine(C.ctx, pos.x, pos.y, center.x, center.y, pipeLines[idx], node.dataset.color, 0.08);
-        });
-
-        // Particles
-        for (let i = particles.length - 1; i >= 0; i--) {
-            const p = particles[i];
-            p.progress += p.speed;
-            const e = p.progress * p.progress; // ease-in
-            p.x = p.sx + (p.tx - p.sx) * e;
-            p.y = p.sy + (p.ty - p.sy) * e;
-            p.trail.push({ x: p.x, y: p.y });
-            if (p.trail.length > 8) p.trail.shift();
-            if (p.progress >= 1) { particles.splice(i, 1); continue; }
-
-            const rgb = hexToRgb(p.color);
-            p.trail.forEach((pt, idx) => {
-                const a = (idx / p.trail.length) * 0.3;
-                C.ctx.beginPath();
-                C.ctx.arc(pt.x, pt.y, p.size * 0.5, 0, Math.PI * 2);
-                C.ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${a})`;
-                C.ctx.fill();
+        function draw(now) {
+            if (!running) { raf = null; return; }
+            var dt = Math.min(now - last, 50); last = now;
+            rotation += dt * (Math.PI * 2 / 90000); // one turn per 90s
+            var g = place(rotation);
+            ctx.clearRect(0, 0, W, W);
+            g.pts.forEach(function (p) {
+                ctx.beginPath();
+                ctx.moveTo(g.cx, g.cy);
+                ctx.lineTo(p.x, p.y);
+                ctx.strokeStyle = 'rgba(150,160,210,0.10)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
             });
-            C.ctx.beginPath();
-            C.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-            C.ctx.fillStyle = p.color;
-            C.ctx.shadowColor = p.color;
-            C.ctx.shadowBlur = 10;
-            C.ctx.fill();
-            C.ctx.shadowBlur = 0;
+            // one pulse at a time travels out to a node, round-robin
+            var cycle = (now % (nodes.length * 1400));
+            var idx = Math.floor(cycle / 1400);
+            var t = (cycle % 1400) / 1400;
+            var target = g.pts[idx % g.pts.length];
+            if (target) {
+                var px = g.cx + (target.x - g.cx) * t;
+                var py = g.cy + (target.y - g.cy) * t;
+                ctx.beginPath();
+                ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+                ctx.fillStyle = target.color;
+                ctx.shadowColor = target.color;
+                ctx.shadowBlur = 8;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+            raf = requestAnimationFrame(draw);
         }
 
-        // Center glow
-        const g = C.ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, 50);
-        g.addColorStop(0, 'rgba(255,255,255,0.04)');
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        C.ctx.beginPath();
-        C.ctx.arc(center.x, center.y, 50, 0, Math.PI * 2);
-        C.ctx.fillStyle = g;
-        C.ctx.fill();
-
-        requestAnimationFrame(animate);
-    }
-
-    layout();
-    window.addEventListener('resize', layout);
-
-    let spawnInterval;
-    const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting && !running) {
-                running = true;
-                spawnInterval = setInterval(spawnParticle, 250);
-                animate();
-            } else if (!entry.isIntersecting && running) {
-                running = false;
-                clearInterval(spawnInterval);
-            }
+        size();
+        window.addEventListener('resize', function () { size(); if (reduced) place(0); });
+        if (reduced) { place(0); return; }
+        watchVisibility(wrap, function (v) {
+            running = v;
+            if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(draw); }
         });
-    }, { threshold: 0.15 });
-    observer.observe(wrap);
+    });
 
-    particleResetCallbacks.push(() => { particles.length = 0; });
-}
+    /* ---------- Pipelines (sources -> SoulSync -> servers) ---------- */
+    document.querySelectorAll('.pipeline-wrap').forEach(function (wrap) {
+        var canvas = wrap.querySelector('.pipeline-canvas');
+        var center = wrap.querySelector('.pipeline-center img');
+        if (!canvas || !center) return;
+        var ctx = canvas.getContext('2d');
+        var nodes = Array.prototype.slice.call(wrap.querySelectorAll('.pipeline-node'));
+        var W = 0, H = 0, running = false, raf = null;
+        var flows = [];
 
+        function build() {
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = wrap.clientWidth; H = wrap.clientHeight;
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            var wr = wrap.getBoundingClientRect();
+            var cr = center.getBoundingClientRect();
+            var cx = cr.left - wr.left + cr.width / 2;
+            var cy = cr.top - wr.top + cr.height / 2;
+            flows = nodes.map(function (node) {
+                var nr = node.getBoundingClientRect();
+                var nx = nr.left - wr.left + nr.width / 2;
+                var ny = nr.top - wr.top + nr.height / 2;
+                var side = node.getAttribute('data-side');
+                var from, to;
+                if (side === 'left') { from = { x: nx, y: ny }; to = { x: cx, y: cy }; }
+                else { from = { x: cx, y: cy }; to = { x: nx, y: ny }; }
+                var mx = (from.x + to.x) / 2;
+                return {
+                    from: from, to: to,
+                    ctrl: { x: mx, y: from.y === to.y ? from.y : (from.y + to.y) / 2 },
+                    color: node.getAttribute('data-color') || '#7b5cc9',
+                    phase: Math.random()
+                };
+            });
+        }
 
-// ===== Particle cleanup on tab switch =====
-// setInterval keeps firing in background but rAF pauses,
-// so particles pile up. Clear them when tab comes back.
-const particleResetCallbacks = [];
-document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-        particleResetCallbacks.forEach(fn => fn());
-    }
-});
+        function quad(f, t) {
+            var u = 1 - t;
+            return {
+                x: u * u * f.from.x + 2 * u * t * f.ctrl.x + t * t * f.to.x,
+                y: u * u * f.from.y + 2 * u * t * f.ctrl.y + t * t * f.to.y
+            };
+        }
 
-// ===== Init =====
-document.addEventListener('DOMContentLoaded', () => {
-    initOrbital();
-    initPipeline('canvas-pipeline');
-    initPipeline('canvas-video-pipeline');
-});
+        function draw(now) {
+            if (!running) { raf = null; return; }
+            ctx.clearRect(0, 0, W, H);
+            flows.forEach(function (f) {
+                ctx.beginPath();
+                ctx.moveTo(f.from.x, f.from.y);
+                ctx.quadraticCurveTo(f.ctrl.x, f.ctrl.y, f.to.x, f.to.y);
+                ctx.strokeStyle = 'rgba(150,160,210,0.10)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                for (var k = 0; k < 2; k++) {
+                    var t = ((now / 2600) + f.phase + k * 0.5) % 1;
+                    var p = quad(f, t);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+                    ctx.fillStyle = f.color;
+                    ctx.shadowColor = f.color;
+                    ctx.shadowBlur = 7;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            });
+            raf = requestAnimationFrame(draw);
+        }
+
+        function start() {
+            build();
+            if (reduced) {
+                ctx.clearRect(0, 0, W, H);
+                flows.forEach(function (f) {
+                    ctx.beginPath();
+                    ctx.moveTo(f.from.x, f.from.y);
+                    ctx.quadraticCurveTo(f.ctrl.x, f.ctrl.y, f.to.x, f.to.y);
+                    ctx.strokeStyle = 'rgba(150,160,210,0.14)';
+                    ctx.stroke();
+                });
+                return;
+            }
+            watchVisibility(wrap, function (v) {
+                running = v;
+                if (v && !raf) raf = requestAnimationFrame(draw);
+            });
+        }
+
+        if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { setTimeout(start, 30); }); }
+        else { window.addEventListener('load', start); }
+        var rsz;
+        window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(build, 200); });
+    });
+})();

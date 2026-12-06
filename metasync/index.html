@@ -4,485 +4,67 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MetaSync - The Network Layer for SoulSync</title>
+    <title>MetaSync — The Network Layer for SoulSync</title>
     <meta name="description"
-        content="MetaSync is the opt-in companion for SoulSync. It connects your install to SIN, the SoulSync Intelligence Network, where anonymous weekly counts from every install become community charts. Plus a shared metadata pool in development.">
+        content="MetaSync is the small companion program SoulSync installs can choose to plug in: SIN, the opt-in network that turns anonymous counts into community charts, and the metadata pool. Your library stays yours.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://www.ssync.net/metasync/">
     <meta property="og:site_name" content="SoulSync">
     <meta property="og:locale" content="en_US">
-    <meta property="og:title" content="MetaSync - The Network Layer for SoulSync">
+    <meta property="og:title" content="MetaSync — The Network Layer for SoulSync">
     <meta property="og:description"
-        content="Opt-in networks for SoulSync installs: SIN turns anonymous community signals into charts and playlists, and a shared metadata pool is in development.">
+        content="Opt-in networks that make every connected SoulSync library smarter, while no install ever gives up control of its own data.">
     <meta property="og:image" content="https://www.ssync.net/assets/trans.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:alt" content="SoulSync logo">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.ssync.net/metasync/">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="MetaSync - The Network Layer for SoulSync">
-    <meta name="twitter:description"
-        content="Opt-in networks for SoulSync: community-powered charts and discovery, and pooled metadata in development.">
-    <meta name="twitter:image" content="https://www.ssync.net/assets/trans.png">
-    <meta name="theme-color" content="#000000">
-    <link rel="icon" href="../assets/trans.png" type="image/png">
+    <meta name="theme-color" content="#06080f">
+    <link rel="icon" href="../assets/icon.png" type="image/png">
     <link rel="sitemap" type="application/xml" href="/sitemap.xml">
     <link rel="stylesheet" href="../style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
         rel="stylesheet">
-    <style>
-        /* Page-local: status pill, badges, charts visual, status board */
-        .beta-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.55rem;
-            padding: 0.45rem 1.1rem;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            border-radius: 999px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.72rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--gray-light);
-            margin-bottom: 1.75rem;
-            background: rgba(255, 255, 255, 0.03);
-        }
-
-        .beta-pill .dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #1ed760;
-            box-shadow: 0 0 10px rgba(30, 215, 96, 0.8);
-        }
-
-        .hero-lede {
-            max-width: 680px;
-            color: var(--gray);
-            font-size: 1.05rem;
-            line-height: 1.75;
-            margin-top: 1.25rem;
-        }
-
-        .hero-lede strong {
-            color: var(--white);
-            font-weight: 600;
-        }
-
-        .hero-actions {
-            display: flex;
-            gap: 1rem;
-            margin-top: 2.5rem;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .cta-ghost {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.6rem;
-            padding: 0.85rem 2.25rem;
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            color: var(--white);
-            text-decoration: none;
-            font-size: 0.95rem;
-            font-weight: 600;
-            border-radius: 8px;
-            transition: border-color 0.3s ease, transform 0.2s ease;
-        }
-
-        .cta-ghost:hover {
-            border-color: rgba(255, 255, 255, 0.6);
-            transform: translateY(-2px);
-        }
-
-        .hero-cta {
-            margin-top: 0;
-        }
-
-        /* Charts visual: a SoulSync-dashboard-styled panel */
-        .charts-panel {
-            width: min(680px, 100%);
-            margin: 3.5rem auto 0;
-            text-align: left;
-            background: #0b0b0f;
-            border: 1px solid rgba(255, 255, 255, 0.09);
-            border-radius: 20px;
-            padding: 1.4rem 1.4rem 1.1rem;
-            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.4);
-        }
-
-        .charts-panel-head {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            padding: 0 0.35rem 1rem;
-        }
-
-        .charts-panel-title {
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: #fff;
-            letter-spacing: 0.01em;
-        }
-
-        .charts-panel-week {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.68rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: rgba(255, 255, 255, 0.4);
-        }
-
-        .chart-row {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            padding: 0.8rem 0.9rem;
-            border-radius: 14px;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            margin-bottom: 0.6rem;
-        }
-
-        .chart-cover {
-            width: 44px;
-            height: 44px;
-            border-radius: 10px;
-            flex-shrink: 0;
-        }
-
-        .cover-a { background: linear-gradient(135deg, #1db954, #0e5c2a); }
-        .cover-b { background: linear-gradient(135deg, #e0e0e0, #5a5a5a); }
-        .cover-c { background: linear-gradient(135deg, #7a7af0, #2c2c6e); }
-        .cover-d { background: linear-gradient(135deg, #f0a05a, #7a3c10); }
-
-        .chart-meta {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .chart-name {
-            font-size: 0.92rem;
-            font-weight: 600;
-            color: #fff;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .chart-sub {
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.45);
-            margin-top: 0.15rem;
-        }
-
-        .chart-count {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.78rem;
-            color: #1ed760;
-            white-space: nowrap;
-        }
-
-        .charts-panel-foot {
-            padding: 0.85rem 0.35rem 0.25rem;
-            font-size: 0.8rem;
-            color: rgba(255, 255, 255, 0.5);
-            line-height: 1.6;
-        }
-
-        .charts-panel-foot strong {
-            color: #fff;
-        }
-
-        /* Badges on cards */
-        .badge {
-            display: inline-block;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.62rem;
-            font-weight: 500;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-            padding: 0.28rem 0.7rem;
-            border-radius: 999px;
-            margin-bottom: 1rem;
-        }
-
-        .badge-live {
-            color: #1ed760;
-            border: 1px solid rgba(30, 215, 96, 0.4);
-            background: rgba(30, 215, 96, 0.08);
-        }
-
-        .badge-dev {
-            color: var(--gray-light);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            background: rgba(255, 255, 255, 0.04);
-        }
-
-        .feature-card p + p {
-            margin-top: 0.7rem;
-        }
-
-        .chart-family {
-            margin-top: 1rem;
-            padding-top: 1rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.07);
-            font-size: 0.8rem;
-            color: var(--gray);
-            line-height: 1.9;
-        }
-
-        .chart-family span {
-            color: var(--gray-light);
-            font-weight: 600;
-        }
-
-        /* Steps */
-        .steps-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1.5rem;
-        }
-
-        .step-card {
-            padding: 2rem 1.75rem;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        .step-number {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.8rem;
-            letter-spacing: 0.2em;
-            color: var(--gray);
-            display: block;
-            margin-bottom: 1rem;
-        }
-
-        .step-card h3 {
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: var(--white);
-            margin-bottom: 0.6rem;
-        }
-
-        .step-card p {
-            color: var(--gray);
-            font-size: 0.85rem;
-            line-height: 1.7;
-        }
-
-        .step-card a, .install-link {
-            color: var(--white);
-            text-decoration: underline;
-            text-underline-offset: 3px;
-        }
-
-        /* Privacy lists */
-        .privacy-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1.5rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .privacy-panel {
-            padding: 2rem 1.75rem;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.02);
-            text-align: left;
-        }
-
-        .privacy-panel h3 {
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: var(--white);
-            margin-bottom: 1.1rem;
-        }
-
-        .privacy-panel ul {
-            list-style: none;
-        }
-
-        .privacy-panel li {
-            color: var(--gray);
-            font-size: 0.88rem;
-            line-height: 1.65;
-            padding-left: 1.4rem;
-            position: relative;
-            margin-bottom: 0.75rem;
-        }
-
-        .privacy-panel li::before {
-            position: absolute;
-            left: 0;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.8rem;
-        }
-
-        .privacy-yes li::before {
-            content: "+";
-            color: #1ed760;
-        }
-
-        .privacy-no li::before {
-            content: "\00d7";
-            color: #e05a5a;
-        }
-
-        .privacy-panel li strong {
-            color: var(--gray-light);
-            font-weight: 600;
-        }
-
-        .privacy-panel .opt {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.62rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--gray-light);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 999px;
-            padding: 0.12rem 0.5rem;
-            margin-left: 0.4rem;
-            vertical-align: 2px;
-            white-space: nowrap;
-        }
-
-        /* Status board */
-        .status-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1.5rem;
-            text-align: left;
-        }
-
-        .status-col {
-            padding: 2rem 1.75rem;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        .status-col ul {
-            list-style: none;
-            margin-top: 1.1rem;
-        }
-
-        .status-col li {
-            color: var(--gray);
-            font-size: 0.88rem;
-            line-height: 1.65;
-            padding-left: 1.3rem;
-            position: relative;
-            margin-bottom: 0.8rem;
-        }
-
-        .status-col li::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 0.52em;
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-        }
-
-        .status-live li::before { background: #1ed760; }
-        .status-wait li::before { background: #e5a00d; }
-        .status-dev li::before { background: rgba(255, 255, 255, 0.35); }
-
-        .status-col li strong {
-            color: var(--gray-light);
-            font-weight: 600;
-        }
-
-        /* CTA band */
-        .cta-band {
-            max-width: 820px;
-            margin: 4rem auto 0;
-            text-align: center;
-            padding: 3rem 2rem;
-            border: 1px solid rgba(255, 255, 255, 0.09);
-            border-radius: 16px;
-            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
-        }
-
-        .cta-band h3 {
-            font-size: 1.6rem;
-            font-weight: 700;
-            color: var(--white);
-            margin-bottom: 0.75rem;
-        }
-
-        .cta-band p {
-            color: var(--gray);
-            font-size: 0.95rem;
-            line-height: 1.7;
-            max-width: 560px;
-            margin: 0 auto;
-        }
-
-        .cta-band .hero-cta {
-            margin-top: 2rem;
-        }
-
-        @media (max-width: 900px) {
-            .steps-grid, .status-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .privacy-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .charts-panel {
-                padding: 1.1rem 1.1rem 0.9rem;
-            }
-
-            .chart-name {
-                white-space: normal;
-            }
-        }
-    </style>
 </head>
 
 <body>
     <nav class="navbar">
         <div class="nav-container">
+            <a href="../" class="nav-brand"><img src="../assets/icon.png" alt="">soulsync</a>
             <ul class="nav-links">
-                <li><a href="../#features" class="nav-link">Music</a></li>
+                <li><a href="../#music" class="nav-link">Music</a></li>
                 <li><a href="../#video" class="nav-link">Video</a></li>
                 <li><a href="../#integrations" class="nav-link">Integrations</a></li>
                 <li><a href="/metasync/" class="nav-link">MetaSync</a></li>
                 <li><a href="../#install" class="nav-link">Install</a></li>
                 <li><a href="../#faq" class="nav-link">FAQ</a></li>
                 <li><a href="https://github.com/Nezreka/SoulSync" target="_blank" rel="noopener noreferrer"
-                        class="nav-link">GitHub</a></li>
+                        class="nav-github">GitHub</a></li>
             </ul>
         </div>
     </nav>
 
     <!-- Hero -->
-    <section class="hero">
+    <header class="hero">
+        <canvas id="hero-particles" class="hero-particles"></canvas>
+        <div class="hero-glow"></div>
         <div class="hero-content">
-            <img src="../assets/trans.png" alt="SoulSync Logo" class="hero-logo">
-            <span class="beta-pill"><span class="dot"></span>Public beta &middot; SIN pool live</span>
-            <h1 class="hero-title">MetaSync</h1>
-            <p class="hero-tagline">The network layer for SoulSync</p>
+            <div class="hero-lockup">
+                <img src="../assets/icon.png" alt="SoulSync logo" class="hero-icon">
+            </div>
+            <div><span class="beta-pill"><span class="dot"></span>Public beta · SIN pool live</span></div>
+            <p class="hero-tagline" style="font-size:clamp(2rem,5vw,3rem)">MetaSync</p>
+            <p class="hero-tagline" style="font-size:clamp(1.15rem,2.6vw,1.5rem);font-weight:600;color:var(--text-dim);margin-top:-0.4rem">The network layer for SoulSync</p>
             <p class="hero-lede">SoulSync works completely on its own. MetaSync is the small companion program
                 installs can <strong>choose</strong> to plug in: it connects your SoulSync to shared networks
                 that make every connected library smarter, while no install ever gives up control of its own
                 data.</p>
             <div class="hero-actions">
-                <a href="https://metasync.ssync.net" class="hero-cta">Get a pool key</a>
-                <a href="#charts" class="cta-ghost">See the charts</a>
+                <a href="https://metasync.ssync.net" target="_blank" rel="noopener noreferrer" class="btn-primary">Get a pool key</a>
+                <a href="#charts" class="btn-ghost">See the charts</a>
             </div>
             <div class="charts-panel reveal">
                 <div class="charts-panel-head">
@@ -492,32 +74,32 @@
                 <div class="chart-row">
                     <div class="chart-cover cover-a"></div>
                     <div class="chart-meta">
-                        <div class="chart-name">Trending &middot; from ListenBrainz</div>
-                        <div class="chart-sub">Seed chart &middot; public listening data</div>
+                        <div class="chart-name">Trending · from ListenBrainz</div>
+                        <div class="chart-sub">Seed chart · public listening data</div>
                     </div>
                     <span class="chart-count">46 tracks</span>
                 </div>
                 <div class="chart-row">
                     <div class="chart-cover cover-b"></div>
                     <div class="chart-meta">
-                        <div class="chart-name">Just Landed &middot; from ListenBrainz</div>
-                        <div class="chart-sub">Seed chart &middot; public listening data</div>
+                        <div class="chart-name">Just Landed · from ListenBrainz</div>
+                        <div class="chart-sub">Seed chart · public listening data</div>
                     </div>
                     <span class="chart-count">44 tracks</span>
                 </div>
                 <div class="chart-row">
                     <div class="chart-cover cover-c"></div>
                     <div class="chart-meta">
-                        <div class="chart-name">Trending: 2020s &middot; from ListenBrainz</div>
-                        <div class="chart-sub">Seed chart &middot; decade edition</div>
+                        <div class="chart-name">Trending: 2020s · from ListenBrainz</div>
+                        <div class="chart-sub">Seed chart · decade edition</div>
                     </div>
                     <span class="chart-count">34 tracks</span>
                 </div>
                 <div class="chart-row">
                     <div class="chart-cover cover-d"></div>
                     <div class="chart-meta">
-                        <div class="chart-name">Top Tracks &middot; from ListenBrainz</div>
-                        <div class="chart-sub">Seed chart &middot; all-time favourites</div>
+                        <div class="chart-name">Top Tracks · from ListenBrainz</div>
+                        <div class="chart-sub">Seed chart · all-time favourites</div>
                     </div>
                     <span class="chart-count">50 tracks</span>
                 </div>
@@ -525,7 +107,7 @@
                     own charts take over once <strong>15 installs</strong> are reporting.</p>
             </div>
         </div>
-    </section>
+    </header>
 
     <!-- Stats -->
     <section class="stats-bar">
@@ -534,17 +116,14 @@
                 <span class="stat-number">8</span>
                 <span class="stat-label">Signal types counted</span>
             </div>
-            <div class="stat-divider"></div>
             <div class="stat">
                 <span class="stat-number">15</span>
                 <span class="stat-label">Installs to publish a chart</span>
             </div>
-            <div class="stat-divider"></div>
             <div class="stat">
                 <span class="stat-number">1</span>
                 <span class="stat-label">Report a week, for the week just ended</span>
             </div>
-            <div class="stat-divider"></div>
             <div class="stat">
                 <span class="stat-number">0</span>
                 <span class="stat-label">Reports stored. Counted on arrival, then gone</span>
@@ -553,11 +132,11 @@
     </section>
 
     <!-- The networks -->
-    <section class="section features-section">
+    <section class="section">
         <div class="section-container">
-            <span class="section-eyebrow">One companion, two networks</span>
-            <h2 class="section-heading">What MetaSync Is</h2>
-            <p class="section-subheading">MetaSync runs next to your SoulSync, with its own interface on its
+            <span class="section-eyebrow reveal">One companion, two networks</span>
+            <h2 class="section-heading reveal">What MetaSync Is</h2>
+            <p class="section-subheading reveal">MetaSync runs next to your SoulSync, with its own interface on its
                 own port, and speaks to SoulSync only through SoulSync's API. It is the bridge to two opt-in
                 networks.</p>
             <div class="features-grid">
@@ -572,9 +151,9 @@
                         appear in MetaSync's own Charts page, ready to browse, and nothing is ever pushed
                         into your SoulSync.</p>
                     <div class="chart-family">
-                        <span>Trending</span> &middot; <span>Most Wanted</span> &middot; <span>Just
-                        Landed</span> &middot; <span>Loved &amp; Kept</span> &middot; <span>On Repeat</span>
-                        &middot; <span>Rising</span> &middot; <span>Breakout Artists</span>, plus genre and
+                        <span>Trending</span> · <span>Most Wanted</span> · <span>Just
+                        Landed</span> · <span>Loved &amp; Kept</span> · <span>On Repeat</span>
+                        · <span>Rising</span> · <span>Breakout Artists</span>, plus genre and
                         decade editions
                     </div>
                 </div>
@@ -603,14 +182,14 @@
         </div>
     </section>
 
-    <div class="section-glow-divider"></div>
+    <div class="divider"></div>
 
     <!-- Seed charts -->
     <section id="charts" class="section">
         <div class="section-container">
-            <span class="section-eyebrow">Live now</span>
-            <h2 class="section-heading">The Charts Page Isn't Empty</h2>
-            <p class="section-subheading">SIN's own charts need 15 reporting installs, and the network is
+            <span class="section-eyebrow reveal">Live now</span>
+            <h2 class="section-heading reveal">The Charts Page Isn't Empty</h2>
+            <p class="section-subheading reveal">SIN's own charts need 15 reporting installs, and the network is
                 still gathering them. So the pool opens with seed charts built from ListenBrainz's public
                 listening data, named honestly so nobody mistakes them for the community's own taste. Same
                 shape as the real thing: around 50 tracks, best songs first, refreshed weekly. When the
@@ -618,19 +197,19 @@
             <div class="steps-grid">
                 <div class="step-card reveal">
                     <span class="step-number">46 TRACKS</span>
-                    <h3>Trending &middot; from ListenBrainz</h3>
+                    <h3>Trending · from ListenBrainz</h3>
                     <p>What the wider listening world is playing right now, resolved to full albums with
                         each album's five most popular tracks.</p>
                 </div>
                 <div class="step-card reveal">
                     <span class="step-number">44 TRACKS</span>
-                    <h3>Just Landed &middot; from ListenBrainz</h3>
+                    <h3>Just Landed · from ListenBrainz</h3>
                     <p>The newest arrivals making noise, the seed edition of the chart SIN will build from
                         fresh additions across the network.</p>
                 </div>
                 <div class="step-card reveal">
                     <span class="step-number">50 TRACKS</span>
-                    <h3>Top Tracks &middot; from ListenBrainz</h3>
+                    <h3>Top Tracks · from ListenBrainz</h3>
                     <p>All-time favourites, plus a Trending: 2020s decade edition at 34 tracks. Editions
                         only publish when they add something their parent chart doesn't already say.</p>
                 </div>
@@ -638,14 +217,14 @@
         </div>
     </section>
 
-    <div class="section-glow-divider"></div>
+    <div class="divider"></div>
 
     <!-- How to connect -->
-    <section id="connect" class="section features-section">
+    <section id="connect" class="section">
         <div class="section-container">
-            <span class="section-eyebrow">Getting connected</span>
-            <h2 class="section-heading">How to Connect</h2>
-            <p class="section-subheading">Three steps. The first connects MetaSync to your SoulSync. Only the
+            <span class="section-eyebrow reveal">Getting connected</span>
+            <h2 class="section-heading reveal">How to Connect</h2>
+            <p class="section-subheading reveal">Three steps. The first connects MetaSync to your SoulSync. Only the
                 third one joins a network.</p>
             <div class="steps-grid">
                 <div class="step-card reveal">
@@ -679,14 +258,14 @@
         </div>
     </section>
 
-    <div class="section-glow-divider"></div>
+    <div class="divider"></div>
 
     <!-- Privacy -->
     <section class="section">
         <div class="section-container">
-            <span class="section-eyebrow">Privacy</span>
-            <h2 class="section-heading">What Leaves Your Machine, and What Never Does</h2>
-            <p class="section-subheading">SIN runs on counts, not on your data. A report covers the week that
+            <span class="section-eyebrow reveal">Privacy</span>
+            <h2 class="section-heading reveal">What Leaves Your Machine, and What Never Does</h2>
+            <p class="section-subheading reveal">SIN runs on counts, not on your data. A report covers the week that
                 just ended, and a week with hundreds of imports is a migration, not taste: bulk weeks are
                 held back rather than sent.</p>
             <div class="privacy-grid">
@@ -696,10 +275,8 @@
                         <li><strong>MusicBrainz IDs</strong> for artists you watchlisted that week</li>
                         <li><strong>Release IDs</strong> you wishlisted, added, downloaded, kept for two
                             weeks, or are still hunting for, each counted once</li>
-                        <li>Albums you downloaded and later removed <span class="opt">Optional, off by
-                                default</span></li>
-                        <li>Albums you played at least three different tracks from, top 50 at most <span
-                                class="opt">Optional, off by default</span></li>
+                        <li>Albums you downloaded and later removed <span class="opt">Optional, off by default</span></li>
+                        <li>Albums you played at least three different tracks from, top 50 at most <span class="opt">Optional, off by default</span></li>
                     </ul>
                 </div>
                 <div class="privacy-panel reveal">
@@ -742,18 +319,18 @@
         </div>
     </section>
 
-    <div class="section-glow-divider"></div>
+    <div class="divider"></div>
 
     <!-- Status -->
-    <section class="section features-section">
+    <section class="section">
         <div class="section-container">
-            <span class="section-eyebrow">Status</span>
-            <h2 class="section-heading">Where This Stands</h2>
-            <p class="section-subheading">Public beta, honestly labelled. The full data map, every signal and
-                every rule, is in the <a class="install-link" href="https://github.com/Nezreka/MetaSync"
+            <span class="section-eyebrow reveal">Status</span>
+            <h2 class="section-heading reveal">Where This Stands</h2>
+            <p class="section-subheading reveal">Public beta, honestly labelled. The full data map, every signal and
+                every rule, is in the <a href="https://github.com/Nezreka/MetaSync"
                     target="_blank" rel="noopener noreferrer">MetaSync repository</a>.</p>
             <div class="status-grid">
-                <div class="status-col status-live reveal">
+                <div class="status-col reveal">
                     <span class="badge badge-live">Live now</span>
                     <ul>
                         <li><strong>The SIN pool</strong>, counting weekly reports on arrival</li>
@@ -764,7 +341,7 @@
                         <li><strong>Pairing</strong> from SoulSync's Settings, Advanced, MetaSync</li>
                     </ul>
                 </div>
-                <div class="status-col status-wait reveal">
+                <div class="status-col reveal">
                     <span class="badge badge-dev">Gathering</span>
                     <ul>
                         <li><strong>Founding installs.</strong> Community charts publish the first week 15
@@ -775,7 +352,7 @@
                             counts are deep enough to split</li>
                     </ul>
                 </div>
-                <div class="status-col status-dev reveal">
+                <div class="status-col reveal">
                     <span class="badge badge-dev">In development</span>
                     <ul>
                         <li><strong>The metadata pool</strong>: shared SoulID records, checked before they
@@ -790,52 +367,29 @@
                 <p>The charts switch from seeds to the community's own taste the week 15 installs are
                     reporting. Early testers are exactly what the network needs, and the report your install
                     sends is one you can read first, in full, before it goes anywhere.</p>
-                <a href="https://metasync.ssync.net" class="hero-cta">Get a pool key</a>
+                <a href="https://metasync.ssync.net" target="_blank" rel="noopener noreferrer" class="btn-primary">Get a pool key</a>
             </div>
         </div>
     </section>
 
-    <div class="section-glow-divider"></div>
-
     <!-- Footer -->
     <footer class="footer">
-        <div class="section-container">
-            <div class="footer-content">
-                <a href="https://github.com/Nezreka/SoulSync" target="_blank" rel="noopener noreferrer"
-                    class="footer-github">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                        <path
-                            d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
-                    </svg>
-                    Nezreka/SoulSync
-                </a>
-                <p class="footer-text">Open source under the MIT license. Free forever. Built for self-hosters.</p>
-                <p class="footer-text"><a href="../#install" class="footer-link">Install</a> &middot;
-                    <a href="../#faq" class="footer-link">FAQ</a> &middot;
-                    <a href="/metasync/" class="footer-link">MetaSync</a> &middot;
-                    <a href="/privacy/" class="footer-link">Privacy</a> &middot;
-                    <a href="/terms/" class="footer-link">Terms</a> &middot;
-                    <a href="https://github.com/Nezreka/MetaSync" target="_blank"
-                        rel="noopener noreferrer" class="footer-link">MetaSync on GitHub</a> &middot;
-                    <a href="https://github.com/Nezreka/SoulSync" target="_blank"
-                        rel="noopener noreferrer" class="footer-link">GitHub</a>
-                </p>
+        <div class="footer-content">
+            <a href="../" class="footer-brand"><img src="../assets/icon.png" alt="">soulsync</a>
+            <p class="footer-text">Open source under the MIT license. Free forever. Built for self-hosters, by one of them.</p>
+            <div class="footer-links">
+                <a href="../#install" class="footer-link">Install</a>
+                <a href="../#faq" class="footer-link">FAQ</a>
+                <a href="/metasync/" class="footer-link">MetaSync</a>
+                <a href="/privacy/" class="footer-link">Privacy</a>
+                <a href="/terms/" class="footer-link">Terms</a>
+                <a href="https://github.com/Nezreka/MetaSync" target="_blank" rel="noopener noreferrer" class="footer-link">MetaSync on GitHub</a>
+                <a href="https://github.com/Nezreka/SoulSync" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub</a>
             </div>
         </div>
     </footer>
 
-    <script>
-        // Scroll reveal, same behaviour as the main site's script.js
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('visible');
-                }
-            });
-        }, { threshold: 0.1 });
-        document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
-    </script>
-
+    <script src="../script.js"></script>
 </body>
 
 </html>
